@@ -3,10 +3,14 @@ name: Build Nayef APK
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "README.md"
+      - "docs/**"
+      - ".github/workflows/publish-existing-apk.yml"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: build-nayef-apk-${{ github.ref }}
@@ -53,14 +57,14 @@ jobs:
           set -euo pipefail
           mkdir -p dist/nayef-apk
           short_sha="${GITHUB_SHA::7}"
-          cp app/build/outputs/apk/perf/app-arm64-v8a-perf.apk "dist/nayef-apk/Nayef-arm64-${short_sha}.apk"
-          cp app/build/outputs/apk/perf/app-universal-perf.apk "dist/nayef-apk/Nayef-universal-${short_sha}.apk"
+          cp app/build/outputs/apk/perf/app-arm64-v8a-perf.apk "dist/nayef-apk/Nayef-arm64.apk"
+          cp app/build/outputs/apk/perf/app-universal-perf.apk "dist/nayef-apk/Nayef-universal.apk"
           (cd dist/nayef-apk && sha256sum *.apk > SHA256SUMS.txt)
           {
             echo "## Nayef (نايف) Android APK"
             echo ""
-            echo "- **Recommended for modern Android phones (smaller & fastest):** \`Nayef-arm64-${short_sha}.apk\`"
-            echo "- **Universal APK (all architectures):** \`Nayef-universal-${short_sha}.apk\`"
+            echo "- **Recommended for modern Android phones:** \`Nayef-arm64.apk\` (commit \`${short_sha}\`)"
+            echo "- **Universal APK (all architectures):** \`Nayef-universal.apk\`"
             echo "- **Package ID:** \`com.wangzan101.mika.nayef\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -72,3 +76,42 @@ jobs:
           if-no-files-found: error
           retention-days: 30
           compression-level: 0
+
+      - name: Publish direct APK download to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="v1.0.0-nayef"
+          short_sha="${GITHUB_SHA::7}"
+          notes=$(cat <<'NOTES'
+          الإصدار الجاهز لتطبيق **نايف (Nayef AI Assistant)** لأندرويد (مبني على نواة Mika مفتوحة المصدر برخصة Apache-2.0).
+
+          ### التحميل المباشر بنقرة واحدة (بدون فك ضغط):
+          - **`Nayef-arm64.apk`** ← موصى به لأغلب هواتف أندرويد الحديثة (أخف وأسرع)
+          - **`Nayef-universal.apk`** ← النسخة الشاملة لجميع المعالجات
+
+          ### أبرز المميزات:
+          - استماع صوتي دائم بالخلفية بكلمة **«يا نايف»** + زر سريع في شريط الإشعارات
+          - تحكم كامل ومستقل بالتطبيقات بدون روت (Accessibility + Shizuku / التصحيح اللاسلكي)
+          - قوالب جاهزة لـ Gemini وClaude وChatGPT وAntigravity وجدولة المهام اليومية
+          - شعار نايف التكيفي الجديد وواجهة عربية كاملة
+          NOTES
+          )
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" \
+              "dist/nayef-apk/Nayef-arm64.apk" \
+              "dist/nayef-apk/Nayef-universal.apk" \
+              "dist/nayef-apk/SHA256SUMS.txt" \
+              --clobber
+            gh release edit "$tag" --title "نايف (Nayef) v1.0.0 (${short_sha})" --notes "$notes"
+          else
+            gh release create "$tag" \
+              "dist/nayef-apk/Nayef-arm64.apk" \
+              "dist/nayef-apk/Nayef-universal.apk" \
+              "dist/nayef-apk/SHA256SUMS.txt" \
+              --target main \
+              --title "نايف (Nayef) v1.0.0 (${short_sha})" \
+              --notes "$notes"
+          fi

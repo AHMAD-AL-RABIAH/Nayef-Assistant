@@ -1,0 +1,68 @@
+name: Publish Existing APK to Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Workflow run ID containing the built Nayef APK artifact"
+        required: true
+        type: string
+      tag:
+        description: "Release tag name"
+        required: false
+        default: "v1.0.0-nayef"
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    name: Publish APK Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download built APK artifact and publish Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+          TAG: ${{ inputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/release-apks
+          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -D /tmp/release-apks
+          arm64=$(find /tmp/release-apks -name 'Nayef-arm64*.apk' | head -1)
+          univ=$(find /tmp/release-apks -name 'Nayef-universal*.apk' | head -1)
+          sums=$(find /tmp/release-apks -name 'SHA256SUMS.txt' | head -1)
+          mkdir -p /tmp/out
+          cp "$arm64" /tmp/out/Nayef-arm64.apk
+          cp "$univ" /tmp/out/Nayef-universal.apk
+          cp "$sums" /tmp/out/SHA256SUMS.txt
+          notes="الإصدار الجاهز لتطبيق **نايف (Nayef AI Assistant)** لأندرويد (مبني على نواة Mika مفتوحة المصدر برخصة Apache-2.0).
+
+          ### التحميل المباشر بنقرة واحدة (بدون فك ضغط):
+          - **\`Nayef-arm64.apk\`** ← موصى به لأغلب هواتف أندرويد الحديثة (159 MB، أخف وأسرع)
+          - **\`Nayef-universal.apk\`** ← النسخة الشاملة لجميع المعالجات (171 MB)
+
+          ### أبرز المميزات:
+          - استماع صوتي دائم بالخلفية بكلمة **«يا نايف»** + زر سريع في شريط الإشعارات
+          - تحكم كامل ومستقل بالتطبيقات بدون روت (Accessibility + Shizuku / التصحيح اللاسلكي)
+          - قوالب جاهزة لـ Gemini وClaude وChatGPT وAntigravity وجدولة المهام اليومية
+          - شعار نايف التكيفي الجديد وواجهة عربية كاملة"
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" -R "$GITHUB_REPOSITORY" \
+              /tmp/out/Nayef-arm64.apk \
+              /tmp/out/Nayef-universal.apk \
+              /tmp/out/SHA256SUMS.txt \
+              --clobber
+          else
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" \
+              /tmp/out/Nayef-arm64.apk \
+              /tmp/out/Nayef-universal.apk \
+              /tmp/out/SHA256SUMS.txt \
+              --target main \
+              --title "نايف (Nayef) v1.0.0" \
+              --notes "$notes"
+          fi

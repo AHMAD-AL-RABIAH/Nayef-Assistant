@@ -1,0 +1,74 @@
+name: Build Nayef APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-nayef-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-apk:
+    name: Build Nayef Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;35.0.0"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: companions/tailscale/go.mod
+          cache: true
+          cache-dependency-path: companions/tailscale/go.sum
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-provider: basic
+
+      - name: Run Nayef & app unit tests
+        run: ./gradlew :app:testDebugUnitTest --stacktrace
+
+      - name: Build signed-for-install Nayef APKs (arm64 & universal)
+        run: ./gradlew :app:assemblePerf --stacktrace
+
+      - name: Package APK artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/nayef-apk
+          short_sha="${GITHUB_SHA::7}"
+          cp app/build/outputs/apk/perf/app-arm64-v8a-perf.apk "dist/nayef-apk/Nayef-arm64-${short_sha}.apk"
+          cp app/build/outputs/apk/perf/app-universal-perf.apk "dist/nayef-apk/Nayef-universal-${short_sha}.apk"
+          (cd dist/nayef-apk && sha256sum *.apk > SHA256SUMS.txt)
+          {
+            echo "## Nayef (نايف) Android APK"
+            echo ""
+            echo "- **Recommended for modern Android phones (smaller & fastest):** \`Nayef-arm64-${short_sha}.apk\`"
+            echo "- **Universal APK (all architectures):** \`Nayef-universal-${short_sha}.apk\`"
+            echo "- **Package ID:** \`com.wangzan101.mika.nayef\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Nayef APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nayef-APK-${{ github.sha }}
+          path: dist/nayef-apk/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0

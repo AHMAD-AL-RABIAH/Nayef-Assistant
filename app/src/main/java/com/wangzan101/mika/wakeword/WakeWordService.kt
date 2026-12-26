@@ -30,6 +30,7 @@ import androidx.core.content.ContextCompat
 import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.R
 import com.wangzan101.mika.chat.ConversationStore
+import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.i18n.AppLanguage
 import com.wangzan101.mika.i18n.tr
@@ -420,7 +421,7 @@ class WakeWordService : Service() {
 
         settings.recordLastCommand(command)
         playChime()
-        android.util.Log.i(TAG, "Nayef voice command dispatched: ${command.take(80)}")
+        android.util.Log.i(TAG, "Nayef voice command dispatched: ${command.takeWhole(80)}")
 
         // Hold a short partial wake lock while launching the autonomous agent run.
         val pm = getSystemService(PowerManager::class.java)

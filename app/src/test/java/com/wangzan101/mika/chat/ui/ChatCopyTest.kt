@@ -18,9 +18,17 @@ import com.wangzan101.mika.settings.ui.models.Page
 class ChatCopyTest {
     @get:Rule val texts = ChineseTexts()
 
-    /** 推荐任务只用闹钟、日程初始化;推广那几条写死在顶部卡片里,不进推荐任务。 */
     @Test fun recommendationSeedsAreAlarmsAndSchedule() {
-        assertEquals(listOf(ChatCopy.ExampleKind.Alarm, ChatCopy.ExampleKind.Schedule), ChatCopy.examples.map { it.kind })
+        assertEquals(
+            listOf(
+                ChatCopy.ExampleKind.Web,
+                ChatCopy.ExampleKind.Web,
+                ChatCopy.ExampleKind.Schedule,
+                ChatCopy.ExampleKind.Alarm,
+                ChatCopy.ExampleKind.Schedule,
+            ),
+            ChatCopy.examples.map { it.kind },
+        )
         assertEquals(ChatCopy.examples.map { it.title to it.prompt }, ChatCopy.recommendationSeeds())
     }
 

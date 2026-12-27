@@ -188,12 +188,12 @@ fun WakeWordSettingsScreen(onBack: () -> Unit) {
                 MikaSwitch(config.autoStartOnBoot, { v -> wakeSettings.update { it.copy(autoStartOnBoot = v) } })
             }
             ListRow(
-                icon = MikaIcons.Shield,
-                title = stringResource(R.string.wake_autonomy),
-                note = stringResource(R.string.wake_autonomy_note),
-                onClick = { app.approvals.setAutonomous(!autonomous) },
+                icon = MikaIcons.Spark,
+                title = stringResource(R.string.wake_autonomous_mode),
+                note = stringResource(R.string.wake_autonomous_mode_note),
+                onClick = { app.approvalControl.setAutonomous(!autonomous) },
             ) {
-                MikaSwitch(autonomous, { v -> app.approvals.setAutonomous(v) })
+                MikaSwitch(autonomous, { v -> app.approvalControl.setAutonomous(v) })
             }
             ListRow(
                 icon = MikaIcons.Phone,
@@ -206,7 +206,7 @@ fun WakeWordSettingsScreen(onBack: () -> Unit) {
         GroupLabel(stringResource(R.string.wake_test_group))
         GroupCard {
             InputRow(
-                label = stringResource(R.string.wake_test_label),
+                label = stringResource(R.string.wake_test_command_label),
                 value = testCommand,
                 onChange = { testCommand = it },
                 placeholder = defaultTestCmd,
@@ -218,11 +218,11 @@ fun WakeWordSettingsScreen(onBack: () -> Unit) {
                     val cmd = testCommand.trim()
                     if (cmd.isNotEmpty()) {
                         WakeWordService.dispatchManualTest(context, cmd)
-                        Toast.makeText(context, context.getString(R.string.wake_test_sent), Toast.LENGTH_SHORT).show()
+                        onBack()
                     }
                 },
                 kind = ButtonKind.Primary,
-                size = ButtonSize.Regular,
+                size = ButtonSize.Large,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 12.dp),

@@ -153,7 +153,7 @@ private fun LocalModelCard(
                 val totMb = if (downloadTotal > 0L) downloadTotal / (1024 * 1024) else 0L
                 Text(
                     text = if (totMb > 0L) "$dlMb MB / $totMb MB (${(downloadProgress * 100).toInt()}%)" else "$dlMb MB...",
-                    style = MikaTheme.typography.bodySmall,
+                    style = com.wangzan101.mika.ui.theme.MikaType.Caption,
                     color = MikaTheme.colors.inkSoft,
                 )
                 Spacer(Modifier.height(8.dp))
@@ -161,7 +161,7 @@ private fun LocalModelCard(
                     text = stringResource(R.string.cancel),
                     onClick = onCancel,
                     kind = ButtonKind.Secondary,
-                    size = ButtonSize.Compact,
+                    size = ButtonSize.Small,
                 )
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -171,7 +171,7 @@ private fun LocalModelCard(
                             onClick = onDownload,
                             enabled = !anyDownloading,
                             kind = ButtonKind.Primary,
-                            size = ButtonSize.Compact,
+                            size = ButtonSize.Small,
                         )
                     } else {
                         MikaButton(
@@ -183,14 +183,14 @@ private fun LocalModelCard(
                             onClick = onActivate,
                             enabled = !loading,
                             kind = if (active) ButtonKind.Secondary else ButtonKind.Primary,
-                            size = ButtonSize.Compact,
+                            size = ButtonSize.Small,
                         )
                         MikaButton(
                             text = stringResource(R.string.local_ai_delete),
                             onClick = onDelete,
                             enabled = !loading,
                             kind = ButtonKind.Secondary,
-                            size = ButtonSize.Compact,
+                            size = ButtonSize.Small,
                         )
                     }
                 }

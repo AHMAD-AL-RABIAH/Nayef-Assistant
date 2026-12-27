@@ -317,7 +317,7 @@ private fun NayefGeminiVoiceSheet(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                     Image(
-                        painter = painterResource(id = R.drawable.nayef_logo),
+                        painter = painterResource(id = R.drawable.nayef_launcher_foreground),
                         contentDescription = assistantName,
                         modifier = Modifier.size(34.dp).clip(CircleShape).border(1.5.dp, glowBrush, CircleShape),
                     )

@@ -52,18 +52,20 @@ open class ScreenAccessibility : AccessibilityService() {
         super.onServiceConnected()
         // 不少 App 把显示结果的文字控件标成「对无障碍不重要」,不读它们就看不到结果;配置文件里已声明,
         // 这里再按运行时补一次,防止系统沿用旧的服务配置
-        serviceInfo?.let { info ->
-            val inputMethodFlag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                AccessibilityServiceInfo.FLAG_INPUT_METHOD_EDITOR
-            } else {
-                0
+        runCatching {
+            serviceInfo?.let { info ->
+                val inputMethodFlag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    AccessibilityServiceInfo.FLAG_INPUT_METHOD_EDITOR
+                } else {
+                    0
+                }
+                val flags = info.flags or AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS or inputMethodFlag
+                if (flags != info.flags) {
+                    info.flags = flags
+                    serviceInfo = info
+                }
             }
-            val flags = info.flags or AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS or inputMethodFlag
-            if (flags != info.flags) {
-                info.flags = flags
-                serviceInfo = info
-            }
-        }
+        }.onFailure { MikaLog.w(TAG, "Updating runtime accessibility serviceInfo failed; continuing with XML config", it) }
         eventTexts.clear()
         uiEvents.incrementAndGet()
         gestureWindows.changed(Display.INVALID_DISPLAY)
@@ -71,11 +73,13 @@ open class ScreenAccessibility : AccessibilityService() {
         windowDisplays.invalidate()
         _instance.value?.editorState?.finish()
         _instance.value = this
-        splash = MainSplashSkip(this) { pkg ->
-            val app = application as? com.wangzan101.mika.MikaApp
-            app != null && com.wangzan101.mika.settings.FeatureFlags.get(this).splashSkip() &&
-                app.appAccess.current().denial(pkg) == null
-        }
+        splash = runCatching {
+            MainSplashSkip(this) { pkg ->
+                val app = application as? com.wangzan101.mika.MikaApp
+                app != null && com.wangzan101.mika.settings.FeatureFlags.get(this).splashSkip() &&
+                    app.appAccess.current().denial(pkg) == null
+            }
+        }.onFailure { MikaLog.w(TAG, "MainSplashSkip init failed", it) }.getOrNull()
         // 配对时读码、引导页打勾都看它;连上和断开各记一句,排查「明明开着却当没开」
         Log.i(TAG, "accessibility service connected")
     }

@@ -19,8 +19,8 @@ android {
         applicationId = "com.wangzan101.mika.nayef"
         minSdk = 29
         targetSdk = 35
-        versionCode = 100
-        versionName = "1.0.0-nayef"
+        versionCode = 101
+        versionName = "1.1.0-nayef"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GIT_HASH", "\"$gitHash\"")
         buildConfigField("boolean", "BETA", "false")
@@ -179,6 +179,8 @@ dependencies {
     implementation(files("libs/sherpa-onnx-2.0.3-static.aar"))
     // 认屏上的阿拉伯字母维吾尔文(ML Kit 自带模型不认):Tesseract4Android 4.9.0,只在 JitPack 上,放在 app/libs
     implementation(files("libs/tesseract4android-4.9.0.aar"))
+    // On-device local LLM inference (Gemma 4, Phi-4, DeepSeek-R1, Qwen) via Google LiteRT-LM
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.16.1")
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

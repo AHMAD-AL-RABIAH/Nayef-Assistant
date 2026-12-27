@@ -50,4 +50,17 @@ class WakePhraseMatcherTest {
         val parsed = WakePhraseMatcher.parsePhraseList("يا نايف، نايف، MyBot,  ")
         assertEquals(listOf("يا نايف", "نايف", "MyBot"), parsed)
     }
+
+    @Test
+    fun `matches natural flexible context prefixes and suffix calls`() {
+        val withPrefix = WakePhraseMatcher.match("لو سمحت يا نايف افتح الإعدادات", phrases, flexibleContext = true)
+        assertEquals(WakeMatch.WithCommand("يا نايف", "افتح الإعدادات"), withPrefix)
+
+        val suffixCall = WakePhraseMatcher.match("افتح جيمناي يا نايف", phrases, flexibleContext = true)
+        assertEquals(WakeMatch.WithCommand("يا نايف", "افتح جيمناي"), suffixCall)
+
+        val custom = WakePhraseMatcher.parsePhraseList("يا صقر، صقر")
+        val customMatch = WakePhraseMatcher.match("ممكن يا صقر تفتح واتساب", custom, flexibleContext = true)
+        assertEquals(WakeMatch.WithCommand("يا صقر", "تفتح واتساب"), customMatch)
+    }
 }

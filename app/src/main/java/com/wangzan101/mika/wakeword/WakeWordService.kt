@@ -383,9 +383,10 @@ class WakeWordService : Service() {
             return
         }
 
-        val phrases = settings.config.value.wakePhrases
+        val cfg = settings.config.value
+        val phrases = cfg.wakePhrases
         for (text in utterances) {
-            when (val match = WakePhraseMatcher.match(text, phrases)) {
+            when (val match = WakePhraseMatcher.match(text, phrases, cfg.flexibleContext)) {
                 is WakeMatch.WithCommand -> {
                     dispatchCommand(match.command, speakConfirmation = true)
                     return
@@ -401,13 +402,21 @@ class WakeWordService : Service() {
     }
 
     private fun onWakeWordTriggered() {
+        val cfg = settings.config.value
+        playChime()
+        if (cfg.showGeminiOverlay) {
+            cancelListening()
+            settings.publishStatus(WakeRuntimeStatus.AwaitingCommand)
+            NayefVoiceOverlayActivity.launch(this)
+            scheduleNextCycle(3800L)
+            return
+        }
         awaitingCommand = true
         settings.publishStatus(WakeRuntimeStatus.AwaitingCommand)
-        playChime()
         mainHandler.removeCallbacks(commandTimeoutRunnable)
         mainHandler.postDelayed(commandTimeoutRunnable, COMMAND_WINDOW_MS)
 
-        if (settings.config.value.spokenReply && ttsReady) {
+        if (cfg.spokenReply && ttsReady) {
             speak(tr(R.string.wake_reply_prompt))
         } else {
             scheduleNextCycle(300L)
@@ -572,10 +581,44 @@ class WakeWordService : Service() {
         }
 
         fun syncOnBoot(context: Context) {
+            notifyBootReady(context)
+        }
+
+        /**
+         * Android 14/15/16 prohibits starting FOREGROUND_SERVICE_TYPE_MICROPHONE directly from
+         * BOOT_COMPLETED. Post a lightweight tap-to-resume notification instead of crashing.
+         */
+        fun notifyBootReady(context: Context) {
             val cfg = WakeWordSettings.get(context).config.value
-            if (cfg.enabled && cfg.autoStartOnBoot && hasMicPermission(context)) {
-                runCatching { start(context) }
-            }
+            if (!cfg.enabled || !cfg.autoStartOnBoot || !hasMicPermission(context)) return
+            runCatching {
+                val nm = context.getSystemService(NotificationManager::class.java) ?: return
+                val channel = NotificationChannel(
+                    CHANNEL_ID,
+                    tr(R.string.wake_notif_channel),
+                    NotificationManager.IMPORTANCE_LOW,
+                ).apply {
+                    setShowBadge(false)
+                    setSound(null, null)
+                }
+                nm.createNotificationChannel(channel)
+                val openIntent = PendingIntent.getActivity(
+                    context,
+                    47202,
+                    Intent(context, MainActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    },
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                )
+                val notif = NotificationCompat.Builder(context, CHANNEL_ID)
+                    .setSmallIcon(R.drawable.nayef_launcher_monochrome)
+                    .setContentTitle(tr(R.string.wake_notif_paused_title))
+                    .setContentText(tr(R.string.wake_notif_text, cfg.primaryWakeName))
+                    .setAutoCancel(true)
+                    .setContentIntent(openIntent)
+                    .build()
+                nm.notify(NOTIFICATION_ID, notif)
+            }.onFailure { MikaLog.w(TAG, "notifyBootReady failed", it) }
         }
 
         fun dispatchManualTest(context: Context, command: String) {

@@ -307,11 +307,19 @@ fun SettingsScreen(
     when (currentPage) {
         SettingsPage.Home -> {
             val wakeConfig by remember { com.wangzan101.mika.wakeword.WakeWordSettings.get(context).config }.collectAsState()
+            val localState by remember { com.wangzan101.mika.localai.LocalModelManager.get(context).state }.collectAsState()
+            val localSummary = if (localState.serverRunning && localState.activeModelId != null) {
+                com.wangzan101.mika.localai.LocalModelCatalog.byId(localState.activeModelId!!)?.name ?: localState.activeModelId!!
+            } else {
+                stringResource(R.string.local_ai_summary_default)
+            }
             SettingsContent(
             status = status, androidRelease = androidRelease,
             mainModel = roles.main?.let { id -> configs.firstOrNull { it.id == id } }?.let(ProviderConnection::displayName)
                 ?: roles.mainGroup?.let { id -> groups.firstOrNull { it.id == id }?.name },
             onBack = onBack, onProblem = onProblem, onOpenModels = onOpenModels,
+            localModelsSummary = localSummary,
+            onOpenLocalModels = { page = SettingsPage.LocalModels },
             wakeWordSummary = if (wakeConfig.enabled) stringResource(R.string.wake_summary_on, wakeConfig.primaryWakeName)
                 else stringResource(R.string.wake_summary_off),
             onOpenWakeWord = { page = SettingsPage.WakeWord },
@@ -339,6 +347,7 @@ fun SettingsScreen(
             scrollState = pageScrolls.of(SettingsPage.Home),
         )
         }
+        SettingsPage.LocalModels -> com.wangzan101.mika.localai.ui.LocalModelsScreen(onBack = back)
         SettingsPage.WakeWord -> com.wangzan101.mika.wakeword.ui.WakeWordSettingsScreen(onBack = back)
         SettingsPage.Advanced -> AdvancedSettingsContent(
             proxy = proxy, proxyNote = proxy?.let { NetProxyCopy.subtitle(it, browserProxy) }, onOpenProxy = { editingProxy = true },
@@ -535,6 +544,8 @@ internal fun SettingsContent(
     onBack: () -> Unit,
     onProblem: (Problem) -> Unit,
     onOpenModels: () -> Unit,
+    localModelsSummary: String? = null,
+    onOpenLocalModels: () -> Unit = {},
     wakeWordSummary: String? = null,
     onOpenWakeWord: () -> Unit = {},
     onOpenPhoneOps: () -> Unit = {},
@@ -603,6 +614,12 @@ internal fun SettingsContent(
             ListRow(MikaIcons.Spark, stringResource(R.string.settings_model), first = true, onClick = onOpenModels) {
                 RowValue(mainModel ?: stringResource(R.string.settings_not_set))
                 RowChevron()
+            }
+            localModelsSummary?.let { summary ->
+                ListRow(MikaIcons.Spark, stringResource(R.string.local_ai_title), onClick = onOpenLocalModels) {
+                    RowValue(summary)
+                    RowChevron()
+                }
             }
             wakeWordSummary?.let { summary ->
                 ListRow(MikaIcons.Mic, stringResource(R.string.wake_title), onClick = onOpenWakeWord) {

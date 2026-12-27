@@ -1,16 +1,16 @@
 package com.wangzan101.mika.wakeword
 
+import android.app.PendingIntent
 import android.content.Intent
 import android.graphics.drawable.Icon
+import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
-import com.wangzan101.mika.ui.MainActivity
 
 /**
- * Quick Settings Tile so the user can toggle Nayef's always-on background voice listener
- * from anywhere with one swipe.
+ * Quick Settings Tile that pops the glowing Gemini-style Nayef voice sheet instantly from any screen.
  */
 class WakeWordTileService : TileService() {
 
@@ -21,18 +21,19 @@ class WakeWordTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        val settings = WakeWordSettings.get(this)
-        val currentlyEnabled = settings.config.value.enabled
-        if (!currentlyEnabled && !WakeWordService.hasMicPermission(this)) {
-            val openApp = Intent(this, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            }
-            runCatching { startActivityAndCollapse(openApp) }
-            return
+        val intent = Intent(this, NayefVoiceOverlayActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }
-        val next = settings.update { it.copy(enabled = !currentlyEnabled) }
-        if (next.enabled) WakeWordService.start(this) else WakeWordService.stop(this)
-        refreshTile()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val pending = PendingIntent.getActivity(
+                this, 472, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            runCatching { startActivityAndCollapse(pending) }
+        } else {
+            @Suppress("DEPRECATION")
+            runCatching { startActivityAndCollapse(intent) }
+        }
     }
 
     private fun refreshTile() {

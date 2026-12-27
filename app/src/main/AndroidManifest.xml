@@ -204,6 +204,18 @@
             </intent-filter>
         </activity>
 
+        <!-- LiteRT-LM GPU backend native libraries (optional, falls back to CPU if absent). -->
+        <uses-native-library android:name="libvndksupport.so" android:required="false" />
+        <uses-native-library android:name="libOpenCL.so" android:required="false" />
+
+        <activity
+            android:name=".wakeword.NayefVoiceOverlayActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <activity
             android:name=".self.SelfNotificationActivity"
             android:excludeFromRecents="true"

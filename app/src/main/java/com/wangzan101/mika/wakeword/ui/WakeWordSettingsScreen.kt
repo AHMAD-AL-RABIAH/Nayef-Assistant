@@ -1,6 +1,11 @@
 package com.wangzan101.mika.wakeword.ui
 
 import android.Manifest
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -33,6 +38,7 @@ import com.wangzan101.mika.ui.components.PillTone
 import com.wangzan101.mika.ui.components.SegmentedControl
 import com.wangzan101.mika.ui.components.StatusPill
 import com.wangzan101.mika.ui.theme.MikaIcons
+import com.wangzan101.mika.wakeword.NayefVoiceOverlayActivity
 import com.wangzan101.mika.wakeword.WakeLanguageMode
 import com.wangzan101.mika.wakeword.WakeRuntimeStatus
 import com.wangzan101.mika.wakeword.WakeWordService
@@ -83,6 +89,12 @@ fun WakeWordSettingsScreen(onBack: () -> Unit) {
             ) {
                 MikaSwitch(config.enabled, ::toggleListening)
             }
+            ListRow(
+                icon = MikaIcons.Spark,
+                title = stringResource(R.string.wake_try_overlay),
+                note = stringResource(R.string.wake_try_overlay_note),
+                onClick = { NayefVoiceOverlayActivity.launch(context) },
+            )
             if (!hasMic) {
                 ListRow(
                     icon = MikaIcons.Shield,
@@ -144,6 +156,22 @@ fun WakeWordSettingsScreen(onBack: () -> Unit) {
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
             )
             ListRow(
+                icon = MikaIcons.Spark,
+                title = stringResource(R.string.wake_flexible_context),
+                note = stringResource(R.string.wake_flexible_context_note),
+                onClick = { wakeSettings.update { it.copy(flexibleContext = !it.flexibleContext) } },
+            ) {
+                MikaSwitch(config.flexibleContext, { v -> wakeSettings.update { it.copy(flexibleContext = v) } })
+            }
+            ListRow(
+                icon = MikaIcons.Mic,
+                title = stringResource(R.string.wake_gemini_overlay),
+                note = stringResource(R.string.wake_gemini_overlay_note),
+                onClick = { wakeSettings.update { it.copy(showGeminiOverlay = !it.showGeminiOverlay) } },
+            ) {
+                MikaSwitch(config.showGeminiOverlay, { v -> wakeSettings.update { it.copy(showGeminiOverlay = v) } })
+            }
+            ListRow(
                 icon = MikaIcons.Wave,
                 title = stringResource(R.string.wake_spoken_reply),
                 note = stringResource(R.string.wake_spoken_reply_note),
@@ -160,39 +188,58 @@ fun WakeWordSettingsScreen(onBack: () -> Unit) {
                 MikaSwitch(config.autoStartOnBoot, { v -> wakeSettings.update { it.copy(autoStartOnBoot = v) } })
             }
             ListRow(
-                icon = MikaIcons.Spark,
-                title = stringResource(R.string.wake_autonomous_mode),
-                note = stringResource(R.string.wake_autonomous_mode_note),
-                onClick = { app.approvalControl.setAutonomous(!autonomous) },
+                icon = MikaIcons.Shield,
+                title = stringResource(R.string.wake_autonomy),
+                note = stringResource(R.string.wake_autonomy_note),
+                onClick = { app.approvals.setAutonomous(!autonomous) },
             ) {
-                MikaSwitch(autonomous, { app.approvalControl.setAutonomous(it) })
+                MikaSwitch(autonomous, { v -> app.approvals.setAutonomous(v) })
             }
+            ListRow(
+                icon = MikaIcons.Phone,
+                title = stringResource(R.string.wake_xiaomi_autostart),
+                note = stringResource(R.string.wake_xiaomi_autostart_note),
+                onClick = { openXiaomiAutostart(context) },
+            )
         }
 
         GroupLabel(stringResource(R.string.wake_test_group))
         GroupCard {
             InputRow(
-                label = stringResource(R.string.wake_test_command_label),
+                label = stringResource(R.string.wake_test_label),
                 value = testCommand,
                 onChange = { testCommand = it },
                 placeholder = defaultTestCmd,
                 first = true,
             )
-            Spacer(Modifier.height(8.dp))
             MikaButton(
                 text = stringResource(R.string.wake_test_run),
                 onClick = {
                     val cmd = testCommand.trim()
                     if (cmd.isNotEmpty()) {
                         WakeWordService.dispatchManualTest(context, cmd)
-                        onBack()
+                        Toast.makeText(context, context.getString(R.string.wake_test_sent), Toast.LENGTH_SHORT).show()
                     }
                 },
                 kind = ButtonKind.Primary,
-                size = ButtonSize.Large,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                size = ButtonSize.Regular,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
             )
-            Spacer(Modifier.height(4.dp))
         }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+private fun openXiaomiAutostart(context: Context) {
+    val candidates = listOf(
+        Intent().setComponent(ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")),
+        Intent().setComponent(ComponentName("com.miui.securitycenter", "com.miui.powercenter.PowerSettings")),
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+    )
+    for (intent in candidates) {
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (runCatching { context.startActivity(intent); true }.getOrDefault(false)) return
     }
 }

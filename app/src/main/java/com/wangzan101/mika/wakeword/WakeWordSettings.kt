@@ -23,6 +23,8 @@ data class WakeWordConfig(
     val languageMode: WakeLanguageMode = WakeLanguageMode.Arabic,
     val spokenReply: Boolean = true,
     val autoStartOnBoot: Boolean = true,
+    val flexibleContext: Boolean = true,
+    val showGeminiOverlay: Boolean = true,
 ) {
     val wakePhrases: List<String>
         get() = WakePhraseMatcher.parsePhraseList(wakePhrasesText)
@@ -32,8 +34,11 @@ data class WakeWordConfig(
         get() = wakePhrases.firstOrNull() ?: "نايف"
 
     companion object {
-        val DEFAULT_PHRASES = listOf("يا نايف", "نايف", "نيف", "Hey Nayef", "Nayef", "Naif")
-        const val DEFAULT_PHRASES_TEXT = "يا نايف، نايف، Nayef، Hey Nayef"
+        val DEFAULT_PHRASES = listOf(
+            "يا نايف", "نايف", "ألو نايف", "اسمعني يا نايف", "ساعدني يا نايف",
+            "Hey Nayef", "OK Nayef", "Nayef",
+        )
+        const val DEFAULT_PHRASES_TEXT = "يا نايف، نايف، ألو نايف، اسمعني يا نايف، ساعدني يا نايف، Hey Nayef، OK Nayef"
     }
 }
 
@@ -67,6 +72,8 @@ class WakeWordSettings private constructor(context: Context) {
         languageMode = WakeLanguageMode.fromWire(prefs.getString(KEY_LANG, WakeLanguageMode.Arabic.wire)),
         spokenReply = prefs.getBoolean(KEY_SPOKEN_REPLY, true),
         autoStartOnBoot = prefs.getBoolean(KEY_AUTO_BOOT, true),
+        flexibleContext = prefs.getBoolean(KEY_FLEXIBLE, true),
+        showGeminiOverlay = prefs.getBoolean(KEY_GEMINI_OVERLAY, true),
     )
 
     @Synchronized
@@ -78,6 +85,8 @@ class WakeWordSettings private constructor(context: Context) {
             .putString(KEY_LANG, next.languageMode.wire)
             .putBoolean(KEY_SPOKEN_REPLY, next.spokenReply)
             .putBoolean(KEY_AUTO_BOOT, next.autoStartOnBoot)
+            .putBoolean(KEY_FLEXIBLE, next.flexibleContext)
+            .putBoolean(KEY_GEMINI_OVERLAY, next.showGeminiOverlay)
             .apply()
         _config.value = next
         return next
@@ -101,6 +110,8 @@ class WakeWordSettings private constructor(context: Context) {
         private const val KEY_LANG = "language"
         private const val KEY_SPOKEN_REPLY = "spoken_reply"
         private const val KEY_AUTO_BOOT = "auto_boot"
+        private const val KEY_FLEXIBLE = "flexible_context"
+        private const val KEY_GEMINI_OVERLAY = "gemini_overlay"
         private const val KEY_LAST_COMMAND = "last_command"
 
         @Volatile

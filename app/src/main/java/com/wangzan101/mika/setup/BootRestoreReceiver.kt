@@ -28,7 +28,7 @@ class BootRestoreReceiver : BootRestoreHandler() {
             val access = com.wangzan101.mika.calls.CallTelecomAccess(context.applicationContext)
             if (access.preparedOnEarlierBoot() || access.ready()) (context.applicationContext as com.wangzan101.mika.MikaApp).calls
             if (!com.wangzan101.mika.diag.CrashGuard.crashLoop) {
-                com.wangzan101.mika.wakeword.WakeWordService.syncOnBoot(context.applicationContext)
+                com.wangzan101.mika.wakeword.WakeWordService.notifyBootReady(context.applicationContext)
             }
         }
     }

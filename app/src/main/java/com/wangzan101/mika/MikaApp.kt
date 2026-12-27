@@ -594,7 +594,19 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
         else {
             t.step("channels") { channels.ensureRunning() }
             if (flags.proactive()) t.step("proactive") { proactive.start() }
-            t.step("nayef wake word") { com.wangzan101.mika.wakeword.WakeWordService.sync(this) }
+        }
+        // Android 14/15/16 prohibits starting a MICROPHONE foreground service from background process creation
+        // (such as when AccessibilityService binds on HyperOS 3). Sync only when the UI enters foreground.
+        scope.launch {
+            foreground.visible.collect { visible ->
+                if (visible && !com.wangzan101.mika.diag.CrashGuard.crashLoop) {
+                    runCatching { com.wangzan101.mika.wakeword.WakeWordService.sync(this@MikaApp) }
+                }
+            }
+        }
+        // Restore localhost OpenAI server if user previously activated an on-device LiteRT-LM model.
+        scope.launch(Dispatchers.IO) {
+            runCatching { com.wangzan101.mika.localai.LocalModelManager.get(this@MikaApp).restoreServerIfNeeded() }
         }
         // Seed default Nayef (نايف) autonomous persona once on fresh install.
         scope.launch(Dispatchers.IO) { runCatching { personas.ensureDefaultNayefPersona() } }

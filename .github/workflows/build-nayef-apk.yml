@@ -83,20 +83,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag="v1.0.0-nayef"
+          tag="v1.1.0-nayef"
           short_sha="${GITHUB_SHA::7}"
           notes=$(cat <<'NOTES'
-          الإصدار الجاهز لتطبيق **نايف (Nayef AI Assistant)** لأندرويد (مبني على نواة Mika مفتوحة المصدر برخصة Apache-2.0).
+          الإصدار **v1.1.0** لتطبيق **نايف (Nayef AI Assistant)** لأندرويد (مبني على نواة Mika مفتوحة المصدر برخصة Apache-2.0).
 
           ### التحميل المباشر بنقرة واحدة (بدون فك ضغط):
-          - **`Nayef-arm64.apk`** ← موصى به لأغلب هواتف أندرويد الحديثة (أخف وأسرع)
+          - **`Nayef-arm64.apk`** ← موصى به لجهازك شاومي وهواتف أندرويد الحديثة
           - **`Nayef-universal.apk`** ← النسخة الشاملة لجميع المعالجات
 
-          ### أبرز المميزات:
-          - استماع صوتي دائم بالخلفية بكلمة **«يا نايف»** + زر سريع في شريط الإشعارات
-          - تحكم كامل ومستقل بالتطبيقات بدون روت (Accessibility + Shizuku / التصحيح اللاسلكي)
-          - قوالب جاهزة لـ Gemini وClaude وChatGPT وAntigravity وجدولة المهام اليومية
-          - شعار نايف التكيفي الجديد وواجهة عربية كاملة
+          ### الجديد في v1.1.0:
+          - **إصلاح توافق HyperOS 3 و Android 16:** تحصين ربط خدمة إمكانية الوصول ومنع بدء خدمة الميكروفون من الخلفية + زر سريع للتشغيل التلقائي (Autostart) لأجهزة شاومي.
+          - **مساعد صوتي مرن بأسلوب Gemini:** بطاقة صوتية متوهجة أسفل الشاشة مع نداء مرن بأي اسم أو سياق تختاره (`يا نايف`، `لو سمحت يا نايف`، `ألو نايف`، أو أي اسم مخصص).
+          - **6 نماذج ذكاء اصطناعي محلية بدون إنترنت (LiteRT-LM):** Gemma 4 E4B/E2B، Phi-4 Mini Reasoning، DeepSeek-R1 1.5B، Qwen 2.5 1.5B، وQwen 3 0.6B بتفعيل فوري بنقرة واحدة.
           NOTES
           )
           if gh release view "$tag" >/dev/null 2>&1; then
@@ -105,13 +104,13 @@ jobs:
               "dist/nayef-apk/Nayef-universal.apk" \
               "dist/nayef-apk/SHA256SUMS.txt" \
               --clobber
-            gh release edit "$tag" --title "نايف (Nayef) v1.0.0 (${short_sha})" --notes "$notes"
+            gh release edit "$tag" --title "نايف (Nayef) v1.1.0 (${short_sha})" --notes "$notes"
           else
             gh release create "$tag" \
               "dist/nayef-apk/Nayef-arm64.apk" \
               "dist/nayef-apk/Nayef-universal.apk" \
               "dist/nayef-apk/SHA256SUMS.txt" \
               --target main \
-              --title "نايف (Nayef) v1.0.0 (${short_sha})" \
+              --title "نايف (Nayef) v1.1.0 (${short_sha})" \
               --notes "$notes"
           fi

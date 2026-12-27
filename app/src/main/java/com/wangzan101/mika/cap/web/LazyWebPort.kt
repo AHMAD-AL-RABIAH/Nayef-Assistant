@@ -90,6 +90,8 @@ class LazyWebPort(private val create: suspend () -> WebPort) : WebPort {
         port?.gesture(paths, durationMs) ?: ActionResult.Failed("unsupported")
     override suspend fun back() = port?.back() ?: NO_TAB
     override suspend fun pressKey(keyCode: Int) = port?.pressKey(keyCode) ?: NO_TAB
+    override suspend fun pressChord(modifiers: Set<com.wangzan101.mika.core.screen.uistate.KeyModifier>, keyCode: Int) =
+        port?.pressChord(modifiers, keyCode) ?: NO_TAB
     override suspend fun openApp(packageName: String, cold: Boolean) = port?.openApp(packageName, cold) ?: NO_TAB
     override suspend fun openAppCopy(packageName: String, userId: Int, cold: Boolean): ActionResult =
         port?.openAppCopy(packageName, userId, cold) ?: ActionResult.Failed("unsupported")
@@ -102,12 +104,19 @@ class LazyWebPort(private val create: suspend () -> WebPort) : WebPort {
     override val canShareAudio: Boolean get() = port?.canShareAudio ?: false
     override suspend fun shareAudio(packageName: String, path: String, text: String?): ActionResult =
         port?.shareAudio(packageName, path, text) ?: ActionResult.Failed("unsupported")
+    override val canShareImage: Boolean get() = port?.canShareImage ?: false
+    override suspend fun shareImage(packageName: String, path: String, text: String?): ActionResult =
+        port?.shareImage(packageName, path, text) ?: ActionResult.Failed("unsupported")
+    override val canShareVideo: Boolean get() = port?.canShareVideo ?: false
+    override suspend fun shareVideo(packageName: String, path: String, text: String?): ActionResult =
+        port?.shareVideo(packageName, path, text) ?: ActionResult.Failed("unsupported")
     override suspend fun systemAction(action: SystemAction): SystemActionResult =
         port?.systemAction(action) ?: SystemActionResult(ActionResult.Failed("unsupported"))
     override suspend fun bulkCalendarInsert(events: List<SystemAction.AddCalendarEvent>): SystemActionResult =
         port?.bulkCalendarInsert(events) ?: SystemActionResult(ActionResult.Failed(SystemActionResult.NOT_SUPPORTED))
     override suspend fun setWheel(ref: String, snapshotId: String, value: String): WheelOutcome =
         port?.setWheel(ref, snapshotId, value) ?: WheelOutcome(false, null, null, 0, "none", error = "unsupported")
+    override suspend fun uiRevision(): Long? = port?.uiRevision()
     override suspend fun waitStable(timeoutMs: Long) = port?.waitStable(timeoutMs) ?: true
     override suspend fun awaitChange(timeoutMs: Long): Boolean = port?.awaitChange(timeoutMs) ?: super.awaitChange(timeoutMs)
     override suspend fun waitFor(condition: String, value: String?, timeoutMs: Long): Boolean =
@@ -121,8 +130,16 @@ class LazyWebPort(private val create: suspend () -> WebPort) : WebPort {
     override suspend fun otherProfiles(): Map<String, List<String>> = port?.otherProfiles().orEmpty()
     override suspend fun appCopies(): List<AppCopy> = port?.appCopies().orEmpty()
     override val afterTask: AfterTaskMarks? get() = port?.afterTask
+    override suspend fun takeUserApp(): ActionResult = port?.takeUserApp() ?: ActionResult.Failed("unsupported")
+    override suspend fun presentToUser(): ActionResult = port?.presentToUser() ?: ActionResult.Failed("unsupported")
     override suspend fun checkScreen(): ScreenCheck? = port?.checkScreen()
     override suspend fun isProtected() = port?.isProtected() ?: false
+    override suspend fun skipScan(thorough: Boolean, ids: List<String>) = port?.skipScan(thorough, ids)
+    override val splashMemory get() = port?.splashMemory ?: com.wangzan101.mika.core.screen.uistate.SplashMemory.None
+    override suspend fun pageContent(cap: Int) = port?.pageContent(cap)
+    override suspend fun clickSkip(key: Int) = port?.clickSkip(key) ?: false
+    override suspend fun tapSkip(x: Int, y: Int) = port?.tapSkip(x, y) ?: false
+    override fun uiChanges() = port?.uiChanges() ?: kotlinx.coroutines.flow.emptyFlow()
     override suspend fun frameGrid() = port?.frameGrid()
     override suspend fun readPage(maxChars: Int, offset: Int, scrollLazy: Boolean): PageText =
         port?.readPage(maxChars, offset, scrollLazy) ?: PageText("", "", "", emptyList(), emptyList(), false, null)
